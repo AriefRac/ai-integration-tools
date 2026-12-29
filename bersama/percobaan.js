@@ -43,3 +43,14 @@ export function ringkas(daftar, agen, tugasId) {
   const cocok = daftar.filter((p) => p.agen === agen && p.tugasId === tugasId)
   return { lolos: cocok.filter((p) => p.lolos).length, jumlah: cocok.length }
 }
+
+// Agen dari percobaan yang sudah dibatalkan bisa selesai belakangan. Laporannya tidak boleh dipakai.
+export const masihBerlaku = (perintah, id) => perintah?.id === id
+
+// Kalau jendela toko ditutup atau dimuat ulang saat agen bekerja, agennya ikut mati.
+export function laporanTerputus(perintah, laporan) {
+  if (laporan?.status !== 'jalan' || !masihBerlaku(perintah, laporan.id)) return null
+  return { ...laporan, status: 'batal', pesan: 'Jendela toko ditutup atau dimuat ulang saat agen bekerja.' }
+}
+
+export const tanpaPercobaan = (daftar, id) => daftar.filter((p) => p.id !== id)

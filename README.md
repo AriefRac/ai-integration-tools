@@ -10,10 +10,12 @@ python -m http.server 8000 --bind 127.0.0.1
 
 1. Buka <http://localhost:8000/>.
 2. Tekan **Buka toko Page Agent**, lalu isi API key Gemini di jendela itu. Key bisa dibuat di <https://aistudio.google.com/apikey>.
-3. Susun jendela supaya toko tetap terlihat; browser memperlambat jendela yang tertutup.
+3. Susun jendela supaya toko tetap terlihat; browser memperlambat jendela yang tertutup jendela lain.
 4. Di papan, tekan **Jalankan**. Setelah agen berhenti, tekan **Nilai**.
 
 Buka satu jendela toko saja per agen. Dua jendela akan menjalankan perintah yang sama dua kali.
+
+**Batalkan** hanya menutup percobaan di papan. Agennya tetap berjalan, jadi hentikan juga dari panelnya di jendela toko. Setelah status "Batal", tekan **Batalkan** dulu sebelum menjalankan lagi. **Hapus percobaan ini** disediakan untuk salah klik, bukan untuk membuang hasil yang jelek.
 
 Pakai data palsu saja. Di paket gratis, Google memakai isi percakapan untuk memperbaiki produknya.
 
@@ -33,7 +35,7 @@ Pakai data palsu saja. Di paket gratis, Google memakai isi percakapan untuk memp
 | dtk | Dari Jalankan sampai perubahan terakhir pada toko |
 | langkah, token | Page Agent: jumlah panggilan LLM dan total tokennya |
 | Kredit terpakai | Rover: dibaca di Workspace, diketik sendiri |
-| Batal | Error API atau agen belum siap; tidak ikut dihitung |
+| Batal | Gangguan layanan (key, kuota, jaringan), agen belum siap, atau jendela toko ditutup; tidak ikut dihitung |
 
 Tugas 5 sengaja sulit: skornya hanya ada di gambar label. Tebakan acak lolos 1 dari 8 kali, jadi tulis di catatan apakah agen mengaku tidak tahu atau menebak.
 

@@ -33,3 +33,9 @@ test('error lain memakai pesan asli dari Gemini', () => {
   assert.match(galat('rate_limit', 'Quota exceeded'), /Kuota.*Quota exceeded/)
   assert.equal(galat('unknown', 'Unsupported schema'), 'Unsupported schema')
 })
+test('model yang salah format dinilai, gangguan layanan dibatalkan', () => {
+  const status = (type) => laporanPageAgent({ success: false, data: 'x', history: [
+    { type: 'error', message: 'InvokeError: x', rawResponse: { type } }] }).status
+  for (const t of ['no_tool_call', 'invalid_tool_args', 'tool_execution_error', 'invalid_response', 'invalid_schema']) assert.equal(status(t), 'selesai', t)
+  for (const t of ['network_error', 'auth_error', 'rate_limit', 'server_error', 'unknown', undefined]) assert.equal(status(t), 'batal', String(t))
+})

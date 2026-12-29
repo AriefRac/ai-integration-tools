@@ -3,7 +3,7 @@ import {
   KOPI, ONGKIR, cariKopi, tokoKosong, parseHarga, aturFilter, kopiTampil,
   tambah, ubahJumlah, subtotal, buatPesanan,
 } from './logika.js'
-import { kunci, baca, tulis } from './percobaan.js'
+import { kunci, baca, tulis, masihBerlaku, laporanTerputus } from './percobaan.js'
 
 const rupiah = (n) => 'Rp' + n.toLocaleString('id-ID')
 
@@ -23,6 +23,8 @@ const label = (kopi) =>
 
 export function mulaiToko(agen, jalankan) {
   const KUNCI_TOKO = kunci('toko', agen)
+  const KUNCI_PERINTAH = kunci('perintah', agen)
+  const KUNCI_LAPORAN = kunci('laporan', agen)
   let toko = baca(KUNCI_TOKO, tokoKosong())
 
   const navKeranjang = el('a', { href: '#/keranjang' })
@@ -189,7 +191,9 @@ export function mulaiToko(agen, jalankan) {
   }
 
   async function terima(perintah) {
-    const lapor = (laporan) => tulis(kunci('laporan', agen), { id: perintah.id, ...laporan })
+    const lapor = (laporan) => {
+      if (masihBerlaku(baca(KUNCI_PERINTAH, null), perintah.id)) tulis(KUNCI_LAPORAN, { id: perintah.id, ...laporan })
+    }
     const kosong = { pesan: '', langkah: null, token: null }
     lapor({ ...kosong, status: 'jalan' })
     try {
@@ -200,12 +204,19 @@ export function mulaiToko(agen, jalankan) {
     }
   }
 
+  const laporTerputus = () => {
+    const laporan = laporanTerputus(baca(KUNCI_PERINTAH, null), baca(KUNCI_LAPORAN, null))
+    if (laporan) tulis(KUNCI_LAPORAN, laporan)
+  }
+
   addEventListener('hashchange', gambar)
+  addEventListener('pagehide', laporTerputus)
   // Event `storage` hanya datang dari jendela lain (papan uji), jadi memuat ulang
   // halaman ini tidak akan mengulang perintah lama.
   addEventListener('storage', (e) => {
     if (e.key === KUNCI_TOKO) { toko = baca(KUNCI_TOKO, tokoKosong()); gambar() }
-    if (e.key === kunci('perintah', agen) && e.newValue) terima(JSON.parse(e.newValue))
+    if (e.key === KUNCI_PERINTAH && e.newValue) terima(JSON.parse(e.newValue))
   })
+  laporTerputus() // untuk jendela yang mati mendadak tanpa sempat memicu pagehide
   gambar()
 }

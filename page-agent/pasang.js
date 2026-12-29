@@ -17,11 +17,16 @@ function pesanGalat({ message, rawResponse }) {
   return asli
 }
 
-// Error API berarti percobaan batal. Kehabisan langkah tetap dinilai, karena itu kegagalan agen.
+// Kegagalan milik agen, jadi tetap dinilai: model menjawab dengan format yang salah.
+const GAGAL_AGEN = ['no_tool_call', 'invalid_tool_args', 'tool_execution_error', 'invalid_response', 'invalid_schema']
+
+// Gangguan layanan (key, kuota, jaringan) berarti percobaan batal. Kehabisan langkah tetap dinilai.
 export function laporanPageAgent({ data, history }) {
   const langkah = history.filter((h) => h.type === 'step')
   const akhir = history.at(-1)
-  const batal = akhir?.type === 'error' && !akhir.message.includes('exceeded maximum limit')
+  const batal = akhir?.type === 'error' &&
+    !akhir.message.includes('exceeded maximum limit') &&
+    !GAGAL_AGEN.includes(akhir.rawResponse?.type)
   return {
     status: batal ? 'batal' : 'selesai',
     pesan: batal ? pesanGalat(akhir) : data,

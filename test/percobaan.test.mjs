@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { kunci, baca, tulis, statusPercobaan, buatPercobaan, ringkas } from '../bersama/percobaan.js'
+import { kunci, baca, tulis, statusPercobaan, buatPercobaan, ringkas, masihBerlaku, laporanTerputus, tanpaPercobaan } from '../bersama/percobaan.js'
 import { tokoKosong, tambah } from '../bersama/logika.js'
 
 // localStorage tiruan: Node tidak punya, browser punya.
@@ -37,4 +37,21 @@ test('percobaan dinilai dari isi toko', () => {
   assert.equal(benar.detik, 12.5)
   assert.deepEqual(ringkas([salah, benar], 'page-agent', 2), { lolos: 1, jumlah: 2 })
   assert.deepEqual(ringkas([salah, benar], 'rover', 2), { lolos: 0, jumlah: 0 })
+})
+test('laporan percobaan lama tidak menimpa yang baru', () => {
+  assert.equal(masihBerlaku(p, 'b'), true)
+  assert.equal(masihBerlaku(p, 'a'), false)
+  assert.equal(masihBerlaku(null, 'a'), false)
+})
+test('jendela toko yang ditutup saat agen bekerja membatalkan percobaan', () => {
+  const lap = laporanTerputus(p, { id: 'b', status: 'jalan', pesan: '', langkah: null, token: null })
+  assert.equal(lap.id, 'b')
+  assert.equal(lap.status, 'batal')
+  assert.match(lap.pesan, /ditutup atau dimuat ulang/)
+  assert.equal(laporanTerputus(p, { id: 'b', status: 'selesai' }), null)
+  assert.equal(laporanTerputus(p, { id: 'a', status: 'jalan' }), null)
+  assert.equal(laporanTerputus(null, null), null)
+})
+test('satu percobaan bisa dihapus tanpa mengganggu yang lain', () => {
+  assert.deepEqual(tanpaPercobaan([{ id: 'a' }, { id: 'b' }], 'a'), [{ id: 'b' }])
 })

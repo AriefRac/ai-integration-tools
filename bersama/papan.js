@@ -1,7 +1,7 @@
 // Papan uji: mengirim perintah yang sama ke tiap agen dan menilai isi tokonya.
 import { TUGAS } from './tugas.js'
 import { tokoKosong } from './logika.js'
-import { kunci, baca, tulis, hapus, statusPercobaan, buatPercobaan, ringkas } from './percobaan.js'
+import { kunci, baca, tulis, hapus, statusPercobaan, buatPercobaan, ringkas, tanpaPercobaan } from './percobaan.js'
 
 const AGEN = ['rover', 'page-agent']
 const MAKS_PERCOBAAN = 3
@@ -54,7 +54,7 @@ const pesanStatus = ({ status, laporan }) => ({
   menunggu: 'Menunggu jendela toko...',
   'belum-dibuka': 'Buka jendela toko dulu, lalu tekan Batalkan dan jalankan lagi.',
   jalan: 'Agen sedang bekerja...',
-  selesai: laporan?.pesan,
+  selesai: laporan?.pesan || 'Tunggu agen berhenti, lalu tekan Nilai.',
   batal: `Batal: ${laporan?.pesan}`,
 })[status]
 
@@ -84,6 +84,13 @@ function gambarKendali() {
   }
 }
 
+function hapusSatu(id) {
+  if (!confirm('Hapus percobaan ini?')) return
+  tulis('hasil', tanpaPercobaan(hasil(), id))
+  gambarKendali()
+  gambarRiwayat()
+}
+
 function barisRiwayat(p, urutan) {
   const rincian = [
     p.detik === null ? 'toko tidak berubah' : `${angka(p.detik)} dtk`,
@@ -97,9 +104,10 @@ function barisRiwayat(p, urutan) {
   kredit.value = p.kredit ?? ''
   return el('li', {},
     el('p', {}, el('strong', { class: p.lolos ? 'lolos' : 'gagal' }, `${urutan}. ${p.lolos ? 'Lolos' : 'Gagal'}`), `, ${rincian.join(', ')}`),
-    el('p', { class: 'pesan' }, p.pesan),
+    ...(p.pesan ? [el('p', { class: 'pesan' }, p.pesan)] : []),
     ...(p.agen === 'rover' ? [el('label', { for: idKredit }, 'Kredit terpakai'), kredit] : []),
-    el('label', { for: idCatatan }, 'Catatan'), catatan)
+    el('label', { for: idCatatan }, 'Catatan'), catatan,
+    el('button', { type: 'button', class: 'sekunder', onclick: () => hapusSatu(p.id) }, 'Hapus percobaan ini'))
 }
 
 function gambarRiwayat() {
@@ -121,9 +129,13 @@ document.getElementById('tugas').append(...TUGAS.map((tugas) =>
       return el('td', {}, bagian.kendali, bagian.riwayat)
     }))))
 
+// window.open ke jendela yang sudah ada akan memuatnya ulang dan mematikan agennya, jadi cukup dimunculkan.
+const jendela = {}
 for (const agen of AGEN) {
-  document.getElementById(`buka-${agen}`).onclick = () =>
-    window.open(`${agen}/`, `toko-${agen}`, 'popup,width=900,height=900')
+  document.getElementById(`buka-${agen}`).onclick = () => {
+    if (jendela[agen] && !jendela[agen].closed) jendela[agen].focus()
+    else jendela[agen] = window.open(`${agen}/`, `toko-${agen}`, 'popup,width=900,height=900')
+  }
 }
 document.getElementById('hapus').onclick = () => {
   if (!confirm('Hapus semua hasil percobaan?')) return
