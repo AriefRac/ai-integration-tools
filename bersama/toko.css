@@ -1,0 +1,33 @@
+:root { --tinta: #1d2420; --redup: #56615a; --garis: #d5dcd7; --aksen: #1f6b4a; --latar: #ffffff; --galat: #a3261b; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--tinta); background: var(--latar); }
+#toko, .papan { max-width: 1080px; margin: 0 auto; padding: 0 20px 48px; }
+header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--garis); }
+h1 { font-size: 1.35rem; margin: 0; }
+h2 { font-size: 1.6rem; margin: 20px 0 12px; }
+h3 { font-size: 1.05rem; margin: 10px 0 0; }
+nav { display: flex; gap: 20px; }
+a { color: var(--aksen); }
+p { margin: 4px 0; }
+.pengumuman { min-height: 1.5em; color: var(--aksen); }
+.galat { min-height: 1.5em; color: var(--galat); }
+.harga { font-weight: 600; font-variant-numeric: tabular-nums; }
+label { display: block; font-weight: 600; margin-top: 12px; }
+input, select { font: inherit; padding: 8px 10px; border: 1px solid #8b968f; border-radius: 6px; width: 100%; max-width: 360px; background: #fff; color: inherit; }
+input[type=number] { width: 90px; }
+button, .tombol { font: inherit; display: inline-block; margin-top: 12px; padding: 8px 14px; border: 1px solid var(--aksen); border-radius: 6px; background: var(--aksen); color: #fff; text-decoration: none; cursor: pointer; }
+button:hover, .tombol:hover { filter: brightness(1.12); }
+button:disabled { background: #eef1ef; border-color: var(--garis); color: var(--redup); cursor: not-allowed; }
+:focus-visible { outline: 3px solid #e0a530; outline-offset: 2px; }
+ul { padding-left: 20px; }
+.katalog { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px; }
+.katalog li { display: flex; flex-direction: column; }
+.katalog button { margin-top: auto; }
+.katalog .harga { margin-bottom: 10px; }
+img { width: 100%; height: auto; display: block; border-radius: 6px; }
+.detail { display: grid; grid-template-columns: minmax(0, 360px) 1fr; gap: 28px; }
+.detail input { display: block; margin-top: 4px; }
+.keranjang { list-style: none; padding: 0; }
+.keranjang li { padding: 12px 0; border-bottom: 1px solid var(--garis); }
+.keranjang button { margin-left: 8px; }
+@media (max-width: 640px) { .detail { grid-template-columns: 1fr; } }
