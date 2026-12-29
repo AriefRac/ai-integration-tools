@@ -16,7 +16,18 @@
     mulaiToko('rover', pasangRover())
   </script>
 
-  <!-- TEMPEL POTONGAN KODE ROVER (Workspace > Install) DI BAWAH BARIS INI -->
+  <!-- Potongan kode dari Workspace > Install, ditambah data-rover-preload="eager".
+       Tanpa itu Rover baru menyala setelah ada klik di halaman ini, padahal perintahnya datang dari papan uji. -->
+  <script
+    src="https://rover.rtrvr.ai/embed.js?v=bbc10d93-74ee-45d3-aea8-43530e0de377"
+    async
+    data-rover-preload="eager"
+    data-site-id="LocalTest-OyzPyw"
+    data-public-key="pk_site_b_soYUNzcTYWdxkf7XmR0L2gh1Itc0yQdRNhheHnKZ8"
+    data-site-key-id="bbc10d93-74ee-45d3-aea8-43530e0de377"
+    data-analytics-enabled="true"
+    data-analytics-api-base="https://roverbook.rtrvr.ai"
+    data-analytics-debug="false"></script>
 
 </body>
 </html>
