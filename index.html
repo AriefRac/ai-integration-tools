@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Papan uji agen web</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="bersama/toko.css">
+  <link rel="stylesheet" href="bersama/papan.css">
+</head>
+<body>
+  <main class="papan">
+    <h1>Papan uji: Rover dan Page Agent</h1>
+    <p>Buka kedua toko, atur jendelanya agar tetap terlihat, lalu jalankan tugas dari sini.</p>
+    <p class="aksi">
+      <button type="button" id="buka-rover">Buka toko Rover</button>
+      <button type="button" id="buka-page-agent">Buka toko Page Agent</button>
+      <button type="button" id="hapus" class="sekunder">Hapus semua hasil</button>
+    </p>
+    <p class="catatan-uji">Kalau agen bertanya, jangan dijawab. Tunggu ia berhenti, lalu tekan Nilai.</p>
+    <div class="gulir">
+      <table>
+        <thead><tr><th scope="col">Tugas</th><th scope="col">Rover</th><th scope="col">Page Agent</th></tr></thead>
+        <tbody id="tugas"></tbody>
+      </table>
+    </div>
+  </main>
+  <script type="module" src="bersama/papan.js"></script>
+</body>
+</html>

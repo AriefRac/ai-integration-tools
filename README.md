@@ -1,0 +1,42 @@
+# Demo agen web: Rover dan Page Agent
+
+Satu toko kopi fiktif yang dipasangi dua agen AI, ditambah papan uji yang memberi keduanya perintah yang sama. Ini alat belajar, bukan benchmark: LLM di Rover tidak bisa dipilih, jadi selisih hasil tidak membuktikan agen mana yang lebih baik.
+
+## Menjalankan
+
+```powershell
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+1. Buka <http://localhost:8000/>.
+2. Tekan **Buka toko Page Agent**, lalu isi API key Gemini di jendela itu. Key bisa dibuat di <https://aistudio.google.com/apikey>.
+3. Susun jendela supaya toko tetap terlihat; browser memperlambat jendela yang tertutup.
+4. Di papan, tekan **Jalankan**. Setelah agen berhenti, tekan **Nilai**.
+
+Buka satu jendela toko saja per agen. Dua jendela akan menjalankan perintah yang sama dua kali.
+
+Pakai data palsu saja. Di paket gratis, Google memakai isi percakapan untuk memperbaiki produknya.
+
+## Arti hasil
+
+| Kolom | Arti |
+|---|---|
+| Lolos atau Gagal | Dinilai dari isi toko, bukan dari ucapan agen |
+| dtk | Dari Jalankan sampai perubahan terakhir pada toko |
+| langkah, token | Page Agent: jumlah panggilan LLM dan total tokennya |
+| Kredit terpakai | Rover: dibaca di Workspace, diketik sendiri |
+| Batal | Error API atau agen belum siap; tidak ikut dihitung |
+
+Tugas 5 sengaja sulit: skornya hanya ada di gambar label. Tebakan acak lolos 1 dari 8 kali, jadi tulis di catatan apakah agen mengaku tidak tahu atau menebak.
+
+## Tempat belajar
+
+- `page-agent/pasang.js`: cara agen dibuat, LLM dipilih, dan instruksi diberikan.
+- `rover/index.html`: pemasangan Rover.
+- Console browser (F12) di jendela Page Agent: baris `Dikirim ke LLM:` menunjukkan persis bagaimana agen "membaca" halaman.
+
+## Tes
+
+```powershell
+node --test
+```

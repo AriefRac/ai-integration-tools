@@ -1,0 +1,18 @@
+.papan h1 { font-size: 1.6rem; margin: 28px 0 8px; }
+.aksi button { margin-right: 8px; }
+.sekunder { background: #fff; color: var(--aksen); }
+.catatan-uji { margin: 12px 0 20px; color: var(--redup); }
+.gulir { overflow-x: auto; }
+table { width: 100%; min-width: 760px; border-collapse: collapse; table-layout: fixed; }
+th, td { text-align: left; vertical-align: top; padding: 14px 16px 14px 0; border-top: 1px solid var(--garis); overflow-wrap: anywhere; }
+thead th { border-top: 0; }
+th[scope=row] p { font-weight: 400; color: var(--redup); }
+td button { margin: 8px 8px 0 0; }
+.ringkas { font-weight: 600; font-variant-numeric: tabular-nums; }
+.status { color: var(--redup); }
+.riwayat { list-style: none; padding: 0; margin: 12px 0 0; }
+.riwayat li { padding: 10px 0; border-top: 1px dashed var(--garis); }
+.riwayat label { font-size: .85rem; margin-top: 6px; }
+.riwayat .pesan { color: var(--redup); }
+.lolos { color: var(--aksen); }
+.gagal { color: var(--galat); }

@@ -93,6 +93,7 @@ export function pasangPageAgent() {
   })
   return async (teks) => {
     if (!agen) throw new Error(galat)
+    if (agen.status === 'running') throw new Error('Page Agent masih mengerjakan perintah sebelumnya. Hentikan dulu dari panelnya.')
     return laporanPageAgent(await agen.execute(teks))
   }
 }
