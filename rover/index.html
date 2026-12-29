@@ -11,8 +11,12 @@
   <div id="toko"></div>
   <script type="module">
     import { mulaiToko } from '../bersama/toko.js'
+    import { pasangRover } from './pasang.js'
 
-    mulaiToko('rover', async () => ({ status: 'batal', pesan: 'Agen belum dipasang', langkah: null, token: null }))
+    mulaiToko('rover', pasangRover())
   </script>
+
+  <!-- TEMPEL POTONGAN KODE ROVER (Workspace > Install) DI BAWAH BARIS INI -->
+
 </body>
 </html>

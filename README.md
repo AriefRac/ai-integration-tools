@@ -17,6 +17,14 @@ Buka satu jendela toko saja per agen. Dua jendela akan menjalankan perintah yang
 
 Pakai data palsu saja. Di paket gratis, Google memakai isi percakapan untuk memperbaiki produknya.
 
+## Memasang Rover
+
+1. Buat akun dan situs di <https://rtrvr.ai/rover/workspace>. Akun gratis disebut mendapat 300 kredit; satu tugas memakai kira-kira 1 sampai 4 kredit.
+2. Daftarkan domain `localhost`.
+3. Di pengaturan instruksi, tempel teks `INSTRUKSI` dari `bersama/tugas.js`, supaya sama dengan Page Agent.
+4. Salin potongan kode dari **Install**, lalu tempel di tempat yang ditandai di `rover/index.html`. Isinya kunci publik, jadi aman ada di berkas.
+5. Muat ulang jendela toko Rover.
+
 ## Arti hasil
 
 | Kolom | Arti |
