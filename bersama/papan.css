@@ -3,7 +3,7 @@
 .sekunder { background: #fff; color: var(--aksen); }
 .catatan-uji { margin: 12px 0 20px; color: var(--redup); }
 .gulir { overflow-x: auto; }
-table { width: 100%; min-width: 760px; border-collapse: collapse; table-layout: fixed; }
+table { width: 100%; min-width: 960px; border-collapse: collapse; table-layout: fixed; }
 th, td { text-align: left; vertical-align: top; padding: 14px 16px 14px 0; border-top: 1px solid var(--garis); overflow-wrap: anywhere; }
 thead th { border-top: 0; }
 th[scope=row] p { font-weight: 400; color: var(--redup); }

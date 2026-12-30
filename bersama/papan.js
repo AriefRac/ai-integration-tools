@@ -3,7 +3,7 @@ import { TUGAS } from './tugas.js'
 import { tokoKosong } from './logika.js'
 import { kunci, baca, tulis, hapus, statusPercobaan, buatPercobaan, ringkas, tanpaPercobaan } from './percobaan.js'
 
-const AGEN = ['rover', 'page-agent']
+const AGEN = ['rover', 'page-agent', 'agen-sendiri']
 const MAKS_PERCOBAAN = 3
 const angka = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 1 })
 
@@ -94,7 +94,7 @@ function hapusSatu(id) {
 function barisRiwayat(p, urutan) {
   const rincian = [
     p.detik === null ? 'toko tidak berubah' : `${angka(p.detik)} dtk`,
-    ...(p.agen === 'page-agent' ? [`${p.langkah} langkah`, `${angka(p.token)} token`] : []),
+    ...(p.agen !== 'rover' ? [`${p.langkah} langkah`, `${angka(p.token)} token`] : []),
   ]
   const idCatatan = `catatan-${p.id}`
   const idKredit = `kredit-${p.id}`

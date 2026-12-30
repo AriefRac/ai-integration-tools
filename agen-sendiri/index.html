@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Toko Kopi Contoh</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../bersama/toko.css">
+</head>
+<body>
+  <div id="toko"></div>
+  <script type="module">
+    import { mulaiToko } from '../bersama/toko.js'
+    import { pasangAgenSendiri } from './pasang.js'
+
+    mulaiToko('agen-sendiri', pasangAgenSendiri())
+  </script>
+</body>
+</html>

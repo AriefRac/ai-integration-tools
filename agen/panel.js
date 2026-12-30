@@ -43,7 +43,7 @@ const ISI_KEY = `
 <label for="key">API key LLM</label>
 <input id="key" type="password" autocomplete="off" required>
 <button type="submit">Pakai key ini</button>
-<p>Key hanya disimpan sampai tab ini ditutup.</p>`
+<p>Key tidak disimpan di luar tab ini.</p>`
 
 export function buatPanel({ padaKirim, padaBerhenti }) {
   const inang = document.createElement('div')

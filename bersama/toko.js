@@ -1,4 +1,4 @@
-// Tampilan toko. Dipakai sama persis oleh /rover/ dan /page-agent/.
+// Tampilan toko. Dipakai sama persis oleh /rover/, /page-agent/, dan /agen-sendiri/.
 import {
   KOPI, ONGKIR, cariKopi, tokoKosong, parseHarga, aturFilter, kopiTampil,
   tambah, ubahJumlah, subtotal, buatPesanan,

@@ -1,6 +1,6 @@
-# Demo agen web: Rover dan Page Agent
+# Demo agen web: Rover, Page Agent, dan agen sendiri
 
-Satu toko kopi fiktif yang dipasangi dua agen AI, ditambah papan uji yang memberi keduanya perintah yang sama. Ini alat belajar, bukan benchmark: LLM di Rover tidak bisa dipilih, jadi selisih hasil tidak membuktikan agen mana yang lebih baik.
+Satu toko kopi fiktif yang dipasangi tiga agen AI, ditambah papan uji yang memberi ketiganya perintah yang sama. Agen ketiga buatan sendiri, ada di folder `agen/`. Ini alat belajar, bukan benchmark: LLM di Rover tidak bisa dipilih, jadi selisih hasil tidak membuktikan agen mana yang lebih baik.
 
 ## Menjalankan
 
@@ -9,7 +9,7 @@ python -m http.server 8000 --bind 127.0.0.1
 ```
 
 1. Buka <http://localhost:8000/>.
-2. Tekan **Buka toko Page Agent**, lalu isi API key Gemini di jendela itu. Key bisa dibuat di <https://aistudio.google.com/apikey>.
+2. Tekan **Buka toko Page Agent** atau **Buka toko Agen sendiri**, lalu isi API key Gemini di jendela itu. Key bisa dibuat di <https://aistudio.google.com/apikey>.
 3. Susun jendela supaya toko tetap terlihat; browser memperlambat jendela yang tertutup jendela lain.
 4. Di papan, tekan **Jalankan**. Setelah agen berhenti, tekan **Nilai**.
 
@@ -33,20 +33,41 @@ Pakai data palsu saja. Di paket gratis, Google memakai isi percakapan untuk memp
 |---|---|
 | Lolos atau Gagal | Dinilai dari isi toko, bukan dari ucapan agen |
 | dtk | Dari Jalankan sampai perubahan terakhir pada toko |
-| langkah, token | Page Agent: jumlah panggilan LLM dan total tokennya |
+| langkah, token | Page Agent dan agen sendiri: jumlah jawaban LLM dan total tokennya |
 | Kredit terpakai | Rover: dibaca di Workspace, diketik sendiri |
 | Batal | Gangguan layanan (key, kuota, jaringan), agen belum siap, atau jendela toko ditutup; tidak ikut dihitung |
 
 Tugas 5 sengaja sulit: skornya hanya ada di gambar label. Tebakan acak lolos 1 dari 8 kali, jadi tulis di catatan apakah agen mengaku tidak tahu atau menebak.
 
+## Memasang agen sendiri di halaman lain
+
+```html
+<script type="module">
+  import { mulaiAgen } from './agen/agen.js'
+
+  mulaiAgen({
+    url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+    model: 'gemini-3.5-flash-lite',
+    instruksi: 'Jawab dalam bahasa Indonesia.',
+    ambilKey: (mintaKey) => mintaKey(), // key diketik di panel
+  })
+</script>
+```
+
+Hanya untuk di komputer sendiri. Siapa pun yang membuka halaman bisa melihat key yang dipakai di browser, jadi untuk web publik key harus pindah ke server dulu.
+
 ## Tempat belajar
 
+- `agen/otak.js`: putaran agen, prompt, dan panggilan ke LLM.
+- `agen/halaman.js`: cara halaman diubah menjadi teks bernomor, lalu diklik dan diisi.
 - `page-agent/pasang.js`: cara agen dibuat, LLM dipilih, dan instruksi diberikan.
 - `rover/index.html`: pemasangan Rover.
-- Console browser (F12) di jendela Page Agent: baris `Dikirim ke LLM:` menunjukkan persis bagaimana agen "membaca" halaman.
+- Console browser (F12) di jendela Page Agent atau agen sendiri: baris `Dikirim ke LLM:` menunjukkan persis bagaimana agen "membaca" halaman.
 
 ## Tes
 
 ```powershell
 node --test
 ```
+
+Pembaca halaman dan panel butuh browser sungguhan: buka <http://localhost:8000/test/halaman.html>. Hasilnya muncul di baris pertama.
