@@ -19,6 +19,17 @@ Buka satu jendela toko saja per agen. Dua jendela akan menjalankan perintah yang
 
 Pakai data palsu saja. Di paket gratis, Google memakai isi percakapan untuk memperbaiki produknya.
 
+## Kalau kuota Gemini habis
+
+Kuota harian Gemini kembali tengah malam waktu Pasifik, yaitu pukul 15.00 WIB (14.00 WIB saat musim panas di sana). Kuotanya dihitung per proyek Google, jadi key baru di proyek yang sama tidak menambah kuota.
+
+Sambil menunggu, agen sendiri bisa memakai model gratis dari OpenRouter:
+
+1. Buat key di <https://openrouter.ai/settings/keys>.
+2. Buka <http://localhost:8000/agen-sendiri/?llm=openrouter>, isi key itu, lalu tulis perintah di panel.
+
+Batasnya 20 permintaan per menit dan 50 per hari; satu langkah agen adalah satu permintaan. Jangan menilai jendela ini lewat papan uji: modelnya berbeda dari Page Agent, jadi hasilnya tidak bisa dibandingkan.
+
 ## Memasang Rover
 
 1. Buat akun dan situs di <https://rtrvr.ai/rover/workspace>. Akun gratis disebut mendapat 300 kredit; satu tugas memakai kira-kira 1 sampai 4 kredit.
