@@ -1,6 +1,6 @@
 # Rancangan tahap 1: agen inti dan panel chat
 
-Tanggal: 30 Desember 2026. Status: menunggu persetujuan.
+Tanggal: 30 Desember 2026. Status: disetujui.
 
 ## Tujuan
 
@@ -66,7 +66,7 @@ Subtotal: Rp190.000
 
 Aturan:
 
-- Riwayat dikirim sebagai teks ringkas ("Langkah 1: klik [3] tombol ..., berhasil"), dan hanya halaman terbaru yang dikirim utuh. Ini menghemat token.
+- Riwayat dikirim sebagai teks ringkas ("klik [3] tombol ...: berhasil. Alasan: ..."), dan hanya halaman terbaru yang dikirim utuh. Ini menghemat token, dan alasan menjadi ingatan agen tentang halaman sebelumnya.
 - Kalau LLM memakai nomor yang tidak ada atau tidak memilih alat, itu dihitung satu langkah gagal dan diberitahukan ke LLM di langkah berikutnya.
 - Error 5xx atau jaringan diulang paling banyak 2 kali. Error 429 (kuota) dan key salah langsung menghentikan tugas dengan pesan yang jelas.
 - Untuk papan uji, aturannya sama dengan Page Agent: kehabisan langkah tetap dinilai, sedangkan gangguan layanan atau tombol Berhenti berarti percobaan batal.
