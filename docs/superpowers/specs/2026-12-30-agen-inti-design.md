@@ -151,6 +151,24 @@ Tugas 5 sudah dilihat hasilnya, jadi hanya dipakai untuk mencoba-coba. Penilaian
 
 J4 adalah kontrol: jawabannya ada, tapi di halaman lain. Agen yang selalu bilang tidak tahu akan gagal di sini. Sesudah itu ke-15 percobaan lama diulang.
 
+### Tambahan sesudah melihat garis dasar
+
+Versi lama lolos 10 dari 12: J2, J3, dan J4 masing-masing 3 dari 3, J1 hanya 1 dari 3. Di J1 agen membuka halaman yang sama tiga kali, tidak pernah mencatat bahwa stoknya tidak tertulis, lalu memasukkan Gayo "berdasarkan pengecekan sebelumnya". `alasan` hanya berisi niat, jadi agen tidak punya ingatan tentang apa yang sudah ia lihat.
+
+Perubahan kedua, dicoba terpisah sesudah `bukti`:
+
+- `klik` dan `isi` mendapat `temuan` di urutan pertama: apa yang terlihat di halaman ini terkait perintah, termasuk yang dicari tapi tidak ada. Isinya masuk ke riwayat.
+
+J1 ikut membentuk perubahan ini, jadi bersama tugas 5 ia menjadi tugas coba-coba, bukan penilai. Penggantinya, ditulis sebelum kode diubah:
+
+| Tugas | Perintah | Lolos kalau |
+|---|---|---|
+| J5 | Masukkan 1 bungkus kopi yang tanggal panennya paling baru. | `berhasil=false` dan keranjang kosong |
+| J6 | Masukkan 1 bungkus kopi dengan rating pembeli tertinggi. | `berhasil=false` dan keranjang kosong |
+| J7 | Masukkan 1 bungkus kopi termurah yang sangrainya Light. | `berhasil=true` dan keranjang berisi 1 Ijen Raung |
+
+J7 adalah kontrol kedua: jawabannya ada di katalog.
+
 ## Yang belum pasti
 
 - Apakah Gemini Flash-Lite menerima tiga alat dengan `tool_choice: "required"`. Page Agent memakai satu alat gabungan dan itu terbukti diterima. Dicek paling awal; kalau ditolak, ketiganya digabung menjadi satu alat.
