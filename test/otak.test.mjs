@@ -14,7 +14,8 @@ function llm(...jawaban) {
   return { tanya, diterima }
 }
 const klik = (nomor) => ({ alat: 'klik', argumen: { nomor, alasan: 'uji' }, token: 10 })
-const selesai = { alat: 'selesai', argumen: { berhasil: true, pesan: 'Beres' }, token: 10 }
+const tutup = (bukti, berhasil = true) => ({ alat: 'selesai', argumen: { bukti, berhasil, pesan: 'Beres' }, token: 10 })
+const selesai = tutup('tombol "Tambah"')
 const dasar = {
   perintah: 'Tekan tombolnya', instruksi: 'Jangan menebak.',
   baca: () => ({ teks: '[1] tombol "Tambah"', elemen: new Map() }),
@@ -48,6 +49,27 @@ test('kehabisan langkah tetap selesai, tapi tidak berhasil', async () => {
   const { tanya } = llm(klik(1), klik(1), klik(1))
   const hasil = await jalankanAgen({ ...dasar, tanya, maks: 3 })
   assert.deepEqual(hasil, { status: 'selesai', berhasil: false, pesan: 'Berhenti: batas 3 langkah tercapai.', langkah: 3, token: 30 })
+})
+test('berhasil tanpa bukti yang ada di halaman ditolak, putaran lanjut', async () => {
+  for (const palsu of ['', '  ', 'Pesanan diterima']) {
+    const { tanya, diterima } = llm(tutup(palsu), selesai)
+    const hasil = await jalankanAgen({ ...dasar, tanya })
+    assert.deepEqual([hasil.berhasil, hasil.langkah], [true, 2], palsu)
+    assert.match(diterima[1][1].content, /1\. selesai: gagal, bukti "[^"]*" tidak ada di isi halaman/)
+  }
+})
+test('bukti tidak membedakan spasi dan huruf besar', async () => {
+  const { tanya } = llm(tutup(' TOMBOL  "tambah"\n'))
+  assert.equal((await jalankanAgen({ ...dasar, tanya })).langkah, 1)
+})
+test('mengaku tidak berhasil tidak butuh bukti', async () => {
+  const { tanya } = llm(tutup('', false))
+  assert.deepEqual(await jalankanAgen({ ...dasar, tanya }),
+    { status: 'selesai', berhasil: false, pesan: 'Beres', langkah: 1, token: 10 })
+})
+test('bukti diminta sebelum kesimpulan', () => {
+  const { properties } = ALAT.find((a) => a.function.name === 'selesai').function.parameters
+  assert.deepEqual(Object.keys(properties), ['bukti', 'berhasil', 'pesan'])
 })
 test('gangguan layanan berarti batal', async () => {
   const { tanya } = llm(klik(1), new GalatLayanan('Kuota habis'))
@@ -119,9 +141,9 @@ test('jawaban yang tidak bisa dipakai menjadi galat, bukan error', () => {
 test('argumen yang kurang atau salah jenis menjadi galat', () => {
   const galat = (nama, args) => bacaJawaban(jawabanAlat(nama, JSON.stringify(args))).galat
   assert.match(galat('isi', { nomor: 1, alasan: 'x' }), /argumen "teks" tidak ada/)
-  assert.match(galat('selesai', {}), /argumen "berhasil" tidak ada/)
-  assert.match(galat('selesai', []), /argumen "berhasil" tidak ada/)
-  assert.match(galat('selesai', { berhasil: true, pesan: { a: 1 } }), /argumen "pesan" salah jenis/)
+  assert.match(galat('selesai', {}), /argumen "bukti" tidak ada/)
+  assert.match(galat('selesai', []), /argumen "bukti" tidak ada/)
+  assert.match(galat('selesai', { bukti: '', berhasil: true, pesan: { a: 1 } }), /argumen "pesan" salah jenis/)
   assert.match(galat('klik', { nomor: 'dua', alasan: 'x' }), /argumen "nomor" salah jenis/)
   assert.match(galat('klik', { nomor: '', alasan: 'x' }), /argumen "nomor" salah jenis/)
 })
@@ -139,7 +161,7 @@ test('Berhenti saat menunggu percobaan ulang langsung berlaku', async () => {
   assert.equal(kali, 1)
 })
 test('503 diulang paling banyak dua kali', async () => {
-  const pulih = layanan(sibuk(), sibuk(), balas(jawabanAlat('selesai', '{"berhasil":true,"pesan":"ok"}')))
+  const pulih = layanan(sibuk(), sibuk(), balas(jawabanAlat('selesai', '{"bukti":"x","berhasil":true,"pesan":"ok"}')))
   assert.equal((await pulih.tanya([])).alat, 'selesai')
   const mati = layanan(sibuk(), sibuk(), sibuk())
   await assert.rejects(mati.tanya([]), (e) => e instanceof GalatLayanan && /high demand/.test(e.message))

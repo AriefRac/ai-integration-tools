@@ -205,7 +205,7 @@ Kamar 3 Rp600.000`)
     const nomor = (teks, pola) => Number(teks.match(new RegExp(`\\[(\\d+)\\] ${pola}`))[1])
     const isiNama = (t) => ['isi', { nomor: nomor(t, 'kolom teks "Nama"'), teks: 'Budi', alasan: 'uji' }]
     const klikDaftar = (t) => ['klik', { nomor: nomor(t, 'tombol "Daftar"'), alasan: 'uji' }]
-    const tamat = (pesan) => () => ['selesai', { berhasil: true, pesan }]
+    const tamat = (pesan) => () => ['selesai', { bukti: 'Kelas Memasak', berhasil: true, pesan }]
     const tunggu = (ms) => new Promise((lanjut) => setTimeout(lanjut, ms))
     // Memasang agen, lalu mengembalikan agen dan isi panelnya. Panel lama dibuang.
     async function pasang(opsi) {
