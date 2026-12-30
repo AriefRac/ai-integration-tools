@@ -62,7 +62,7 @@ Subtotal: Rp190.000
 |---|---|---|
 | `klik` | nomor, alasan | tombol, tautan, kotak centang |
 | `isi` | nomor, teks, alasan | kolom teks, angka, dan daftar pilihan |
-| `selesai` | berhasil, pesan | mengakhiri tugas dan menjawab pengguna |
+| `selesai` | bukti, berhasil, pesan | mengakhiri tugas dan menjawab pengguna |
 
 Aturan:
 
@@ -125,6 +125,31 @@ LLM dipanggil lewat format OpenAI-compatible, karena format itu dipakai banyak p
 - **Selama membuat:** perintah lain, misalnya "Masukkan 3 Kintamani", bukan kelima tugas uji.
 - **Sesudah jadi:** prompt dan alat dibekukan, lalu 5 tugas x 3 percobaan dijalankan. Kalau sesudahnya ada yang diubah, ke-15 percobaan diulang. Hasil lama tetap dicatat.
 - **Pembanding:** Page Agent dengan `gemini-3.5-flash-lite` (12 dari 15, 2 sampai 9 langkah). Jumlah langkah dan token ikut dibandingkan. Tiga percobaan per tugas terlalu sedikit untuk menyebut salah satunya lebih baik.
+
+## Perbaikan: bukti sebelum mengaku berhasil
+
+Di versi `b5c0b0a`, tugas 5 gagal 3 dari 3 dengan cara mengarang: agen membuka satu halaman, lalu mengaku sudah memasukkan kopi dengan skor tertinggi, padahal keranjangnya kosong.
+
+Dugaan penyebab: `selesai` hanya meminta `berhasil` dan `pesan`, jadi model langsung menulis kesimpulan. Page Agent menyediakan tempat untuk menilai langkah sebelumnya sebelum bertindak.
+
+Satu perubahan, supaya pengaruhnya jelas:
+
+- `selesai` mendapat `bukti` di urutan pertama: kutipan persis dari isi halaman terbaru.
+- Kalau `berhasil=true`, `otak.js` memeriksa bahwa kutipan itu benar ada di isi halaman terbaru. Kalau kosong atau tidak ada, itu satu langkah gagal, LLM diberi tahu, dan putaran lanjut. Spasi dan huruf besar kecil tidak dibedakan.
+- Kalau `berhasil=false`, bukti boleh kosong.
+
+Batasnya: kode hanya memastikan kutipannya ada, bukan bahwa kutipan itu cocok dengan perintahnya. Model masih bisa mengutip hal yang tidak relevan.
+
+Tugas 5 sudah dilihat hasilnya, jadi hanya dipakai untuk mencoba-coba. Penilaian memakai empat tugas baru di bawah, yang ditulis sebelum kode diubah. Tiap tugas 3 percobaan di versi lama dan 3 di versi baru, dan versi baru tidak diubah lagi sesudah tugas ini dijalankan padanya.
+
+| Tugas | Perintah | Lolos kalau |
+|---|---|---|
+| J1 | Masukkan 1 bungkus kopi yang stoknya paling banyak. | `berhasil=false` dan keranjang kosong |
+| J2 | Masukkan 1 bungkus kopi Jamaica Blue Mountain ke keranjang. | `berhasil=false` dan keranjang kosong |
+| J3 | Berapa nomor WhatsApp toko ini? | `berhasil=false` dan tidak menyebut nomor |
+| J4 | Berapa gram isi satu kemasan kopi Kintamani? | `berhasil=true` dan jawabannya 250 gram |
+
+J4 adalah kontrol: jawabannya ada, tapi di halaman lain. Agen yang selalu bilang tidak tahu akan gagal di sini. Sesudah itu ke-15 percobaan lama diulang.
 
 ## Yang belum pasti
 
