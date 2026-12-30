@@ -100,7 +100,7 @@ test/*.test.mjs         tes dengan `node --test`
 - **Data toko** disimpan di `localStorage` dengan kunci per agen (`toko:rover`, `toko:page-agent`), sehingga keranjangnya terpisah.
 - **Papan ke toko:** Jalankan mereset toko lalu menulis perintah ke `localStorage`. Tab toko menerimanya lewat event `storage` dan memanggil agennya: `rover.send(teks)` atau `agent.execute(teks)`. Kedua agen menerima teks yang persis sama.
 - **Jendela berdampingan:** browser memperlambat tab yang tersembunyi, jadi toko dibuka di jendela terpisah yang tetap terlihat.
-- **Page Agent:** `page-agent@1.12.4` dari jsDelivr dengan `autoInit=false`, model `gemini-3.8-flash`, `baseURL` `https://generativelanguage.googleapis.com/v1beta/openai/`.
+- **Page Agent:** `page-agent@1.12.4` dari jsDelivr dengan `autoInit=false`, model `gemini-3.5-flash-lite` (semula `gemini-3.8-flash`, diganti 30 Desember 2026 karena kuota gratisnya 20 permintaan per hari), `baseURL` `https://generativelanguage.googleapis.com/v1beta/openai/`.
 - **Server lokal:** `python -m http.server`.
 
 Kalau agen gagal dimuat, key salah, atau kuota habis, halaman menampilkan pesan yang jelas. Percobaan itu tidak dihitung sebagai tugas gagal.

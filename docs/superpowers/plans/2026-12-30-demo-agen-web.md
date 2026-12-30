@@ -17,7 +17,7 @@
 - Key Gemini hanya di `sessionStorage`; tidak boleh ada di berkas, `localStorage`, atau DOM saat agen berjalan.
 - Pengguna sendiri yang mengetik key Gemini, membuat akun Rover, dan menempel potongan kode Rover.
 - Halaman toko tidak memuat daftar tugas, kunci jawaban, atau hasil uji.
-- Page Agent: model `gemini-3.8-flash`, `baseURL` `https://generativelanguage.googleapis.com/v1beta/openai/`, `autoInit=false`.
+- Page Agent: model `gemini-3.5-flash-lite` (semula `gemini-3.8-flash`, diganti 30 Desember 2026 karena kuota gratisnya 20 permintaan per hari), `baseURL` `https://generativelanguage.googleapis.com/v1beta/openai/`, `autoInit=false`.
 - Server hanya di komputer sendiri: `python -m http.server 8000 --bind 127.0.0.1`.
 - Tidak ada yang dipublikasikan tanpa izin pengguna.
 

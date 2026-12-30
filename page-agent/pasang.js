@@ -4,7 +4,7 @@ import { INSTRUKSI } from '../bersama/tugas.js'
 const SKRIP = 'https://cdn.jsdelivr.net/npm/page-agent@1.12.4/dist/iife/page-agent.demo.js?autoInit=false'
 const INTEGRITAS = 'sha384-n7nOYgQUo5B2wPwNoJlJ3A43gDT90WZaP927xZi34yuh6C+zOqEPQJ/B7qI1YUDf'
 const BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai'
-const MODEL = 'gemini-3.8-flash'
+const MODEL = 'gemini-3.5-flash-lite' // kuota gratis 3.8 Flash cuma 20 permintaan per hari
 const KUNCI_SESI = 'gemini-key'
 
 function pesanGalat({ message, rawResponse }) {
