@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>Tes halaman agen</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <pre id="laporan" data-agen-panel>Berjalan...</pre>
+  <div id="tempat"></div>
+  <!-- Sengaja bukan toko: agen harus bisa dipakai di halaman apa pun. -->
+  <template id="asal">
+    <main id="contoh">
+      <h1>Kelas Memasak</h1>
+      <p>Kelas <b>sore</b> mulai pukul 16.00.</p>
+      <img src="data:," alt="Denah dapur">
+      <label for="nama">Nama</label><input id="nama" value="Sari">
+      <label for="sandi">Kata sandi</label><input id="sandi" type="password" value="rahasia123">
+      <label for="kelas">Kelas</label>
+      <select id="kelas"><option value="">Pilih kelas</option><option value="s">Sore (Rp50.000)</option></select>
+      <label><input type="checkbox" id="setuju"> Saya setuju</label>
+      <p style="display:none">TERSEMBUNYI</p>
+      <button type="button" id="daftar">Daftar</button>
+      <button type="button" disabled>Kirim ulang</button>
+      <p id="status"></p>
+    </main>
+  </template>
+  <script type="module">
+    import { bacaHalaman, lakukan } from '../agen/halaman.js'
+
+    const TEKS = `# Kelas Memasak
+Kelas sore mulai pukul 16.00.
+gambar "Denah dapur"
+[1] kolom teks "Nama" isi "Sari"
+[2] kolom kata sandi "Kata sandi" (isi disembunyikan)
+[3] daftar pilihan "Kelas" isi "Pilih kelas", pilihan: "Pilih kelas", "Sore (Rp50.000)"
+[4] kotak centang "Saya setuju" (tidak dicentang)
+[5] tombol "Daftar"
+tombol "Kirim ulang" (nonaktif)`
+
+    const $ = (id) => document.getElementById(id)
+    const hasil = { lulus: 0, gagal: [] }
+    function sama(nyata, harapan) {
+      if (JSON.stringify(nyata) !== JSON.stringify(harapan)) throw new Error(`harapan ${JSON.stringify(harapan)}, nyata ${JSON.stringify(nyata)}`)
+    }
+    async function ditolak(janji, pola) {
+      const err = await janji.then(() => null, (e) => e)
+      if (!err) throw new Error('seharusnya ditolak')
+      if (!pola.test(err.message)) throw new Error(`pesan "${err.message}" tidak cocok dengan ${pola}`)
+    }
+    async function uji(nama, fn) {
+      $('tempat').replaceChildren($('asal').content.cloneNode(true))
+      try { await fn($('contoh')); hasil.lulus++ } catch (err) { hasil.gagal.push(`${nama}: ${err.message}`) }
+    }
+    const klik = (nomor) => ({ alat: 'klik', argumen: { nomor } })
+    const isi = (nomor, teks) => ({ alat: 'isi', argumen: { nomor, teks } })
+
+    await uji('halaman menjadi teks bernomor', (c) => sama(bacaHalaman(c).teks, TEKS))
+    await uji('isi mengganti nilai dan memicu event', async (c) => {
+      const event = []
+      for (const e of ['input', 'change']) $('nama').addEventListener(e, () => event.push(e))
+      sama(await lakukan(bacaHalaman(c), isi(1, 'Budi')), 'isi [1] kolom teks "Nama" dengan "Budi"')
+      sama([$('nama').value, event], ['Budi', ['input', 'change']])
+    })
+    await uji('daftar pilihan dicocokkan dengan tulisannya', async (c) => {
+      const h = bacaHalaman(c)
+      await lakukan(h, isi(3, 'sore'))
+      sama($('kelas').value, 's')
+      await ditolak(lakukan(h, isi(3, 'Malam')), /pilihan "Malam" tidak ada/)
+    })
+    await uji('klik memicu tombol sekali', async (c) => {
+      let kali = 0
+      $('daftar').onclick = () => kali++
+      sama([await lakukan(bacaHalaman(c), klik(5)), kali], ['klik [5] tombol "Daftar"', 1])
+    })
+    await uji('nomor yang tidak ada ditolak', (c) => ditolak(lakukan(bacaHalaman(c), klik(99)), /nomor 99 tidak ada di halaman/))
+    await uji('elemen yang sudah diganti ditolak', async (c) => {
+      const h = bacaHalaman(c)
+      $('daftar').remove()
+      await ditolak(lakukan(h, klik(5)), /sudah tidak ada di halaman/)
+    })
+    await uji('kata sandi tidak dibaca dan tidak diisi', async (c) => {
+      const h = bacaHalaman(c)
+      sama(h.teks.includes('rahasia123'), false)
+      await ditolak(lakukan(h, isi(2, 'x')), /diisi sendiri/)
+      sama($('sandi').value, 'rahasia123')
+    })
+    await uji('nilai yang ditolak kolom dilaporkan', async (c) => {
+      c.innerHTML = '<label for="n">Umur</label><input id="n" type="number">'
+      await ditolak(lakukan(bacaHalaman(c), isi(1, 'dua')), /ditolak kolom/)
+    })
+    await uji('halaman panjang dipotong di batas baris', (c) => {
+      const h = bacaHalaman(c, 120)
+      const baris = h.teks.split('\n')
+      sama(baris.pop(), '(halaman terpotong, sisanya tidak ditampilkan)')
+      sama(baris.join('\n').length <= 120, true)
+      sama(baris.every((b) => TEKS.split('\n').includes(b)), true)
+      sama(h.elemen.get(1) === $('nama'), true)
+    })
+    await uji('panel agen tidak ikut dibaca', (c) => {
+      c.insertAdjacentHTML('beforeend', '<div data-agen-panel>PANEL</div>')
+      sama(bacaHalaman(c).teks, TEKS)
+    })
+
+    await uji('daftar, radio, dan gambar tanpa keterangan', (c) => {
+      c.innerHTML = `<ul><li><h3><a href="#a">Satu</a></h3></li><li></li><li><p>Dua</p></li></ul>
+        <div style="display:contents"><p>Isi</p></div>
+        <label><input type="radio" name="r" checked> Pagi</label>
+        <img src="data:,"><img src="data:," alt=""><a href="#b" title="Petunjuk">Bantuan</a>`
+      sama(bacaHalaman(c).teks, `- ### [1] tautan "Satu"
+- Dua
+Isi
+[2] pilihan "Pagi" (dipilih)
+gambar tanpa keterangan
+[3] tautan "Bantuan"`)
+    })
+
+    $('laporan').textContent = `Lulus ${hasil.lulus}, gagal ${hasil.gagal.length}\n${hasil.gagal.join('\n')}`
+    window.hasilUji = hasil
+  </script>
+</body>
+</html>
