@@ -67,6 +67,7 @@ Subtotal: Rp190.000
 Aturan:
 
 - Riwayat dikirim sebagai teks ringkas ("klik [3] tombol ...: berhasil. Alasan: ..."), dan hanya halaman terbaru yang dikirim utuh. Ini menghemat token, dan alasan menjadi ingatan agen tentang halaman sebelumnya.
+- Perintah dari panel membawa lima tanya jawab terakhir, supaya lanjutan seperti "tambah dua lagi" dimengerti. Perintah dari `jalankan()` selalu mulai tanpa percakapan, supaya percobaan di papan uji tidak saling memengaruhi.
 - Kalau LLM memakai nomor yang tidak ada atau tidak memilih alat, itu dihitung satu langkah gagal dan diberitahukan ke LLM di langkah berikutnya.
 - Error 5xx atau jaringan diulang paling banyak 2 kali. Error 429 (kuota) dan key salah langsung menghentikan tugas dengan pesan yang jelas.
 - Untuk papan uji, aturannya sama dengan Page Agent: kehabisan langkah tetap dinilai, sedangkan gangguan layanan atau tombol Berhenti berarti percobaan batal.
@@ -114,7 +115,7 @@ LLM dipanggil lewat format OpenAI-compatible, karena format itu dipakai banyak p
 ## Keamanan
 
 1. Key Gemini kamu ketik sendiri, hanya disimpan di `sessionStorage`, dan tidak pernah ada di halaman yang dibaca agen.
-2. Isi kolom kata sandi tidak pernah dikirim ke LLM.
+2. Isi kolom kata sandi tidak pernah dikirim ke LLM. Ini juga berlaku saat pengguna sedang menampilkannya.
 3. Teks halaman dikirim sebagai data, dengan pesan bahwa isinya bukan perintah. Ini mengurangi risiko halaman jahat, tidak menghilangkannya.
 4. Server hanya `python -m http.server 8000 --bind 127.0.0.1`. Data palsu saja. Tidak ada yang dipublikasikan.
 5. Tanpa library tambahan.

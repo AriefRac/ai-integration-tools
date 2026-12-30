@@ -5,28 +5,56 @@ const INTERAKTIF = 'a[href], button, input:not([type=hidden]), select, textarea,
 const TOMBOL = ['submit', 'button', 'reset', 'image']
 const JENIS = { text: 'kolom teks', number: 'kolom angka', password: 'kolom kata sandi', checkbox: 'kotak centang', radio: 'pilihan', file: 'unggah berkas' }
 const MAKS_NAMA = 150
+const MAKS_ISI = 500
 const MAKS_PILIHAN = 30
 
 const rapikan = (s) => (s ?? '').replace(/\s+/g, ' ').trim()
+const potong = (s, maks) => (s.length > maks ? s.slice(0, maks) + '...' : s)
+const nonaktif = (el) => el.matches(':disabled, [aria-disabled="true"]')
+// display: contents tidak punya kotak, jadi checkVisibility selalu false walaupun isinya terlihat.
+const tampak = (el) => getComputedStyle(el).display === 'contents' || el.checkVisibility({ visibilityProperty: true })
 
-function teksLabel(label) {
-  const salinan = label.cloneNode(true)
-  salinan.querySelectorAll('select, textarea, button').forEach((e) => e.remove())
-  return salinan.textContent
+// Kotak centang bergaya sendiri biasanya disembunyikan, dan yang terlihat serta diklik adalah labelnya.
+const inti = (el) => (el.matches('label') ? el.control : el)
+
+// Tombol "Tampilkan kata sandi" mengubah type menjadi text, jadi kolom yang pernah berupa kata sandi diingat.
+const pernahSandi = new WeakSet()
+function rahasia(el) {
+  if (el.type === 'password' || /\b(current|new)-password\b/.test(el.autocomplete)) pernahSandi.add(el)
+  return pernahSandi.has(el)
 }
+
+// Teks seperti yang terlihat: bagian tersembunyi dilewati, gambar diwakili keterangannya, blok dipisah spasi.
+function kumpulkan(el) {
+  let teks = ''
+  for (const anak of el.childNodes) {
+    if (anak.nodeType === Node.TEXT_NODE) teks += anak.data
+    if (anak.nodeType !== Node.ELEMENT_NODE || !tampak(anak)) continue
+    if (anak.matches('img, svg')) teks += ` ${anak.getAttribute('aria-label') ?? anak.getAttribute('alt') ?? anak.querySelector('title')?.textContent ?? ''} `
+    else if (anak.matches('br')) teks += ' '
+    else if (!anak.matches(LEWATI + ', input, select, textarea, button')) {
+      teks += getComputedStyle(anak).display === 'inline' ? kumpulkan(anak) : ` ${kumpulkan(anak)} `
+    }
+  }
+  return teks
+}
+// Label yang disembunyikan tetap sah sebagai nama, jadi teksnya dibaca apa adanya.
+const teksDari = (el) => rapikan(tampak(el) ? kumpulkan(el) : el.textContent)
 
 function nama(el) {
-  const rujukan = (el.getAttribute('aria-labelledby') ?? '').split(/\s+/).map((id) => document.getElementById(id)?.textContent).join(' ')
+  const rujukan = (el.getAttribute('aria-labelledby') ?? '').split(/\s+/).map((id) => document.getElementById(id)).filter(Boolean)
   const calon = el.matches('input, select, textarea')
-    ? [...(el.labels ?? [])].map(teksLabel).concat(TOMBOL.includes(el.type) ? [el.value, el.alt] : [], el.placeholder, el.title)
-    : [el.textContent, el.querySelector('img[alt]')?.alt, el.title]
-  const teks = [el.getAttribute('aria-label'), rujukan, ...calon].map(rapikan).find(Boolean) ?? 'tanpa nama'
-  return teks.length > MAKS_NAMA ? teks.slice(0, MAKS_NAMA) + '...' : teks
+    ? [...(el.labels ?? [])].map(teksDari).concat(TOMBOL.includes(el.type) ? [el.value, el.alt] : [], el.placeholder, el.title)
+    : [teksDari(el), el.title]
+  const teks = [el.getAttribute('aria-label'), rujukan.map(teksDari).join(' '), ...calon].map(rapikan).find(Boolean) ?? 'tanpa nama'
+  return potong(teks, MAKS_NAMA)
 }
 
-function sebutan(el) {
+function sebutan(asal) {
+  const el = inti(asal)
   let jenis = 'tombol'
-  if (el.matches('a')) jenis = 'tautan'
+  if (rahasia(el)) jenis = JENIS.password
+  else if (el.matches('a')) jenis = 'tautan'
   else if (el.matches('select')) jenis = 'daftar pilihan'
   else if (el.matches('textarea')) jenis = 'kolom teks panjang'
   else if (el.matches('input') && !TOMBOL.includes(el.type)) jenis = JENIS[el.type] ?? `kolom ${el.type}`
@@ -40,11 +68,11 @@ function keadaan(el) {
     return ` isi "${rapikan(el.selectedOptions[0]?.text)}", pilihan: ${pilihan.slice(0, MAKS_PILIHAN).join(', ')}${sisa > 0 ? `, dan ${sisa} lainnya` : ''}`
   }
   if (!el.matches('input, textarea') || TOMBOL.includes(el.type)) return ''
-  if (el.type === 'password') return ' (isi disembunyikan)'
+  if (rahasia(el)) return ' (isi disembunyikan)'
   if (el.type === 'checkbox') return el.checked ? ' (dicentang)' : ' (tidak dicentang)'
   if (el.type === 'radio') return el.checked ? ' (dipilih)' : ' (tidak dipilih)'
   if (el.type === 'file') return ' (tidak didukung)'
-  return ` isi "${el.value}"`
+  return ` isi "${potong(rapikan(el.value), MAKS_ISI)}"`
 }
 
 export function bacaHalaman(akar = document.body, maks = 20000) {
@@ -75,12 +103,19 @@ export function bacaHalaman(akar = document.body, maks = 20000) {
     return muat
   }
 
-  function interaktif(el) {
-    const isi = sebutan(el) + keadaan(el)
-    if (el.matches(':disabled, [aria-disabled="true"]')) return tulisBaris(`${isi} (nonaktif)`)
-    if (el.type === 'file') return tulisBaris(isi)
+  function tulisElemen(el) {
+    const kolom = inti(el)
+    const isi = sebutan(el) + keadaan(kolom) + (kolom.required ? ' (wajib)' : '')
+    if (nonaktif(kolom)) return tulisBaris(`${isi} (nonaktif)`)
+    if (kolom.type === 'file') return tulisBaris(isi)
     const nomor = elemen.size + 1
     if (tulisBaris(`[${nomor}] ${isi}`)) elemen.set(nomor, el)
+  }
+  function interaktif(el) {
+    tulisElemen(el)
+    // Namanya bisa terpotong atau diganti aria-label, padahal di dalamnya ada harga atau keterangan lain.
+    const teks = el.matches('input, select, textarea') ? '' : teksDari(el)
+    if (!nama(el).includes(teks)) tulisBaris(teks)
   }
 
   function telusuri(node, tanpaTeks) {
@@ -92,9 +127,7 @@ export function bacaHalaman(akar = document.body, maks = 20000) {
       return
     }
     if (node.nodeType !== Node.ELEMENT_NODE || node.matches(LEWATI)) return
-    const { display } = getComputedStyle(node)
-    // display: contents tidak punya kotak, jadi checkVisibility selalu false walaupun isinya terlihat.
-    if (display !== 'contents' && !node.checkVisibility({ visibilityProperty: true })) return
+    if (!tampak(node)) return
     if (node.matches(INTERAKTIF)) return interaktif(node)
     if (node.matches('br')) return gantiBaris()
     if (node.matches('img')) {
@@ -102,13 +135,16 @@ export function bacaHalaman(akar = document.body, maks = 20000) {
       if (alt !== '') tulisBaris(alt === null ? 'gambar tanpa keterangan' : `gambar "${rapikan(alt)}"`)
       return
     }
-    const blok = !/^(inline|contents)/.test(display)
+    const blok = !/^(inline|contents)/.test(getComputedStyle(node).display)
     if (blok) gantiBaris()
     const awalan = node.matches('h1, h2, h3, h4, h5, h6') ? '#'.repeat(Number(node.tagName[1])) + ' ' : node.matches('li') ? '- ' : ''
     kini += awalan
-    // Teks label sudah menjadi nama kolomnya, jadi tidak ditulis dua kali.
-    const punyaKolom = tanpaTeks || Boolean(node.matches('label') && node.control)
-    for (const anak of node.childNodes) telusuri(anak, punyaKolom)
+    const kolom = node.matches('label') ? node.control : null
+    const lewatLabel = kolom && !tampak(kolom) && ['checkbox', 'radio', 'file'].includes(kolom.type)
+    if (lewatLabel) tulisElemen(node)
+    // Teks label yang sudah menjadi nama kolomnya tidak ditulis dua kali.
+    const sudahDitulis = tanpaTeks || Boolean(kolom && (lewatLabel || tampak(kolom)) && nama(kolom).includes(teksDari(node)))
+    for (const anak of node.childNodes) telusuri(anak, sudahDitulis)
     if (blok) gantiBaris()
     if (awalan && hanyaAwalan()) kini = ''
   }
@@ -129,7 +165,7 @@ function pilih(el, teks) {
 }
 
 function isi(el, teks) {
-  if (el.type === 'password') throw new Error('kolom kata sandi harus diisi sendiri oleh pengguna')
+  if (rahasia(el)) throw new Error('kolom kata sandi harus diisi sendiri oleh pengguna')
   if (el.matches('select')) pilih(el, teks)
   else if (!el.matches('input, textarea') || [...TOMBOL, 'checkbox', 'radio'].includes(el.type)) throw new Error('bukan kolom isian, pakai klik')
   else if (el.readOnly) throw new Error('kolom ini hanya bisa dibaca')
@@ -146,19 +182,29 @@ function isi(el, teks) {
   for (const event of ['input', 'change']) el.dispatchEvent(new Event(event, { bubbles: true }))
 }
 
-export async function lakukan({ elemen }, { alat, argumen }) {
-  const el = elemen.get(Number(argumen.nomor))
-  if (!el) throw new Error(`nomor ${argumen.nomor} tidak ada di halaman`)
-  if (!el.isConnected) throw new Error(`elemen nomor ${argumen.nomor} sudah tidak ada di halaman`)
-  let uraian = `${alat} [${argumen.nomor}] ${sebutan(el)}`
+function klik(el) {
+  const kolom = inti(el)
+  const isian = kolom.matches('select') || (kolom.matches('input, textarea') && ![...TOMBOL, 'checkbox', 'radio'].includes(kolom.type) && !kolom.readOnly)
+  if (isian) throw new Error('ini kolom isian, pakai isi')
+  el.click()
+}
+
+export async function lakukan({ elemen }, { alat, argumen: { nomor, teks } }) {
+  const el = elemen.get(nomor)
+  if (!el) throw new Error(`nomor ${nomor} tidak ada di halaman`)
+  if (!el.isConnected) throw new Error(`elemen nomor ${nomor} sudah tidak ada di halaman`)
+  const sebut = sebutan(el)
+  // Halaman bisa berubah selama LLM menjawab. Tanpa pemeriksaan ini, klik pada tombol mati dianggap berhasil.
+  if (nonaktif(inti(el))) throw new Error(`${sebut} sekarang nonaktif`)
+  if (!tampak(el)) throw new Error(`${sebut} sekarang tidak terlihat`)
   el.scrollIntoView({ block: 'center' })
   el.animate({ outline: ['3px solid #6d4aff', '3px solid transparent'], outlineOffset: ['2px', '2px'] }, 600)
-  if (alat === 'klik') el.click()
-  else {
-    const teks = String(argumen.teks ?? '')
-    isi(el, teks)
-    uraian += ` dengan "${teks}"`
+  try {
+    if (alat === 'klik') klik(el)
+    else isi(inti(el), teks)
+  } catch (err) {
+    throw new Error(`${sebut}: ${err.message}`)
   }
   await new Promise((lanjut) => setTimeout(lanjut, 300)) // beri halaman waktu untuk berubah
-  return uraian
+  return `${alat} [${nomor}] ${sebut}${alat === 'isi' ? ` dengan "${teks}"` : ''}`
 }

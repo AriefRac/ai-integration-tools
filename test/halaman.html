@@ -116,6 +116,80 @@ gambar tanpa keterangan
 [3] tautan "Bantuan"`)
     })
 
+    await uji('kata sandi yang sedang ditampilkan tetap disembunyikan', async (c) => {
+      bacaHalaman(c)
+      $('sandi').type = 'text' // tombol "Tampilkan kata sandi" biasanya begini
+      const h = bacaHalaman(c)
+      sama(h.teks.includes('[2] kolom kata sandi "Kata sandi" (isi disembunyikan)'), true)
+      sama(h.teks.includes('rahasia123'), false)
+      await ditolak(lakukan(h, isi(2, 'x')), /diisi sendiri/)
+      c.innerHTML = '<input type="text" autocomplete="new-password" aria-label="Sandi baru" value="rahasia456">'
+      sama(bacaHalaman(c).teks.includes('rahasia456'), false)
+    })
+    await uji('kotak centang yang disembunyikan dipakai lewat labelnya', async (c) => {
+      c.innerHTML = `<input type="checkbox" style="display:none" id="a"><label for="a">Langganan <a href="#s">syaratnya</a></label>
+        <input type="file" style="display:none" id="f"><label for="f">Unggah foto</label>`
+      const h = bacaHalaman(c)
+      sama(h.teks, `[1] kotak centang "Langganan syaratnya" (tidak dicentang)
+[2] tautan "syaratnya"
+unggah berkas "Unggah foto" (tidak didukung)`)
+      sama([await lakukan(h, klik(1)), $('a').checked], ['klik [1] kotak centang "Langganan syaratnya"', true])
+    })
+    await uji('teks label yang bukan nama kolomnya tetap ditulis', (c) => {
+      c.innerHTML = '<label for="e">Email</label><input id="e"><label for="e">Email sudah dipakai.</label>'
+      sama(bacaHalaman(c).teks, '[1] kolom teks "Email" isi ""\nEmail sudah dipakai.')
+    })
+    await uji('nama elemen sama dengan yang terlihat', (c) => {
+      c.innerHTML = `<a href="#a"><h3>Kamar 2</h3><p>500.000</p></a>
+        <button>Simpan<span style="display:none"> Sedang memuat...</span></button>
+        <button><svg aria-label="Hapus"></svg></button>
+        <a href="#b"><img src="data:," alt="Diskon 20%"> Promo</a>
+        <a href="#c" aria-label="Lihat kamar"><p>Kamar 3</p><p>Rp600.000</p></a>`
+      sama(bacaHalaman(c).teks, `[1] tautan "Kamar 2 500.000"
+[2] tombol "Simpan"
+[3] tombol "Hapus"
+[4] tautan "Diskon 20% Promo"
+[5] tautan "Lihat kamar"
+Kamar 3 Rp600.000`)
+    })
+    await uji('nama panjang dipotong, tapi teksnya tetap ditulis utuh', (c) => {
+      const panjang = 'kata '.repeat(40) + 'Rp75.000'
+      c.innerHTML = `<a href="#a">${panjang}</a><label><input type="radio"> ${panjang}</label>`
+      const baris = bacaHalaman(c).teks.split('\n')
+      sama([baris.length, baris[1], baris[3]], [4, panjang, panjang])
+      sama([baris[0].length < 200, baris[2].length < 200], [true, true])
+    })
+    await uji('isi kolom yang sangat panjang tidak menutupi sisa halaman', (c) => {
+      c.innerHTML = '<textarea aria-label="Catatan"></textarea><button>Kirim</button>'
+      c.querySelector('textarea').value = 'baris satu\nbaris dua ' + 'x'.repeat(20001)
+      const h = bacaHalaman(c)
+      sama([h.elemen.size, h.teks.split('\n').length], [2, 2])
+      sama(h.teks.includes('isi "baris satu baris dua xxx'), true)
+    })
+    await uji('kolom wajib ditandai', (c) => {
+      c.innerHTML = '<input aria-label="Nama" required>'
+      sama(bacaHalaman(c).teks, '[1] kolom teks "Nama" isi "" (wajib)')
+    })
+    await uji('elemen yang sudah nonaktif atau tersembunyi ditolak', async (c) => {
+      let kali = 0
+      $('daftar').onclick = () => kali++
+      const h = bacaHalaman(c)
+      $('daftar').disabled = $('nama').disabled = true
+      await ditolak(lakukan(h, klik(5)), /tombol "Daftar".*nonaktif/)
+      await ditolak(lakukan(h, isi(1, 'Budi')), /nonaktif/)
+      $('daftar').disabled = $('nama').disabled = false
+      c.style.display = 'none'
+      await ditolak(lakukan(h, klik(5)), /tidak terlihat/)
+      sama([kali, $('nama').value], [0, 'Sari'])
+    })
+    await uji('klik pada kolom isian ditolak, bukan dianggap berhasil', async (c) => {
+      const h = bacaHalaman(c)
+      await ditolak(lakukan(h, klik(1)), /pakai isi/)
+      await ditolak(lakukan(h, klik(3)), /pakai isi/)
+      $('nama').readOnly = true // kolom tanggal sering begini: diklik untuk membuka kalender
+      sama(await lakukan(h, klik(1)), 'klik [1] kolom teks "Nama"')
+    })
+
     // LLM tiruan: tiap jawaban memilih nomor dari teks halaman yang diterimanya, seperti LLM sungguhan.
     function llm(...jawaban) {
       const diterima = []
@@ -196,6 +270,42 @@ gambar tanpa keterangan
       await agen.jalankan('Halo')
       sama([panel.querySelector('#log img'), window.bocor ?? null], [null, null])
       sama(panel.getElementById('log').innerText.includes('<img src=x'), true)
+    })
+    await uji('key yang terlihat di halaman atau perintah tidak pernah dikirim', async () => {
+      const { fetch, diterima } = llm(tamat('ok'))
+      const catatan = []
+      const log = console.log
+      console.log = (...a) => catatan.push(a.join(' '))
+      try {
+        const { agen, panel } = await pasang({ fetch, ambilKey: async () => 'KEY-UJI' })
+        await ditolak(agen.jalankan('Pakai KEY-UJI ini'), /API key/)
+        $('nama').value = 'KEY-UJI'
+        const { status, pesan } = await agen.jalankan('Halo')
+        sama([status, /API key/.test(pesan), diterima.length], ['batal', true, 0])
+        sama([catatan.join().includes('KEY-UJI'), panel.getElementById('log').innerText.includes('KEY-UJI')], [false, false])
+        $('nama').value = 'Sari'
+        sama((await agen.jalankan('Halo')).status, 'selesai')
+      } finally { console.log = log }
+    })
+    await uji('panel mengingat percakapan, jalankan() selalu mulai baru', async () => {
+      const { fetch, diterima } = llm(tamat('Mau yang mana?'), tamat('Beres.'), tamat('ok'))
+      const { agen, panel } = await pasang({ fetch })
+      for (const teks of ['Daftarkan ke kelas', 'Yang sore']) {
+        panel.getElementById('perintah').value = teks
+        panel.getElementById('form').requestSubmit()
+        await tunggu(50)
+      }
+      sama(diterima[1].isiPesan.includes('Pengguna: Daftarkan ke kelas\nAsisten: Mau yang mana?'), true)
+      await agen.jalankan('Percobaan baru')
+      sama(diterima[2].isiPesan.startsWith('Perintah pengguna: Percobaan baru'), true)
+    })
+    await uji('data di belakang alamat tidak ikut dikirim', async () => {
+      const { fetch, diterima } = llm(tamat('ok'))
+      const { agen } = await pasang({ fetch })
+      const lama = location.href
+      history.replaceState(null, '', '?email=x#/masuk?token=RAHASIA')
+      try { await agen.jalankan('Halo') } finally { history.replaceState(null, '', lama) }
+      sama([diterima[0].isiPesan.includes('RAHASIA'), diterima[0].isiPesan.includes('email=x'), diterima[0].isiPesan.includes('#/masuk\n')], [false, false, true])
     })
     document.querySelectorAll('[data-agen-panel]:not(#laporan)').forEach((e) => e.remove())
 
