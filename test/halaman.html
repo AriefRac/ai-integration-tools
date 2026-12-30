@@ -203,8 +203,8 @@ Kamar 3 Rp600.000`)
       return { fetch, diterima }
     }
     const nomor = (teks, pola) => Number(teks.match(new RegExp(`\\[(\\d+)\\] ${pola}`))[1])
-    const isiNama = (t) => ['isi', { nomor: nomor(t, 'kolom teks "Nama"'), teks: 'Budi', alasan: 'uji' }]
-    const klikDaftar = (t) => ['klik', { nomor: nomor(t, 'tombol "Daftar"'), alasan: 'uji' }]
+    const isiNama = (t) => ['isi', { temuan: 'ada kolom nama', nomor: nomor(t, 'kolom teks "Nama"'), teks: 'Budi', alasan: 'uji' }]
+    const klikDaftar = (t) => ['klik', { temuan: 'nama sudah terisi', nomor: nomor(t, 'tombol "Daftar"'), alasan: 'uji' }]
     const tamat = (pesan) => () => ['selesai', { bukti: 'Kelas Memasak', berhasil: true, pesan }]
     const tunggu = (ms) => new Promise((lanjut) => setTimeout(lanjut, ms))
     // Memasang agen, lalu mengembalikan agen dan isi panelnya. Panel lama dibuang.

@@ -5,13 +5,14 @@ const alat = (name, description, properties) => ({
   function: { name, description, parameters: { type: 'object', properties, required: Object.keys(properties) } },
 })
 const nomor = { type: 'integer', description: 'Nomor elemen dari isi halaman terbaru' }
-const alasan = { type: 'string', description: 'Kenapa memilih langkah ini dan apa yang perlu diingat dari halaman ini' }
+const temuan = { type: 'string', description: 'Apa yang tertulis di halaman ini dan berkaitan dengan perintah, termasuk informasi yang dicari tapi tidak ada di sini' }
+const alasan = { type: 'string', description: 'Kenapa memilih langkah ini' }
 
 // Urutan argumen penting: LLM menulisnya dari atas ke bawah, jadi yang harus dipikirkan dulu ditaruh dulu.
 export const ALAT = [
-  alat('klik', 'Klik tombol, tautan, atau kotak centang.', { nomor, alasan }),
+  alat('klik', 'Klik tombol, tautan, atau kotak centang.', { temuan, nomor, alasan }),
   alat('isi', 'Isi kolom, atau pilih salah satu pilihan di daftar pilihan. Isi lamanya diganti.', {
-    nomor, teks: { type: 'string', description: 'Isi baru, atau tulisan pilihannya' }, alasan,
+    temuan, nomor, teks: { type: 'string', description: 'Isi baru, atau tulisan pilihannya' }, alasan,
   }),
   alat('selesai', 'Akhiri tugas dan jawab pengguna.', {
     bukti: { type: 'string', description: 'Satu kutipan pendek dan persis dari isi halaman terbaru yang menunjukkan perintah sudah terpenuhi. Kosongkan kalau tidak ada.' },
@@ -27,7 +28,7 @@ const SISTEM = `Kamu asisten yang mengoperasikan halaman web ini untuk pengguna.
 Di tiap giliran kamu menerima perintah, langkah yang sudah dilakukan, dan isi halaman saat ini. Pilih tepat satu alat.
 
 - Elemen yang bisa dipakai diawali nomor, misalnya [3]. Pakai nomor dari isi halaman terbaru, karena nomornya bisa berubah di tiap giliran.
-- Di alasan, tulis singkat kenapa memilih langkah itu dan hal dari halaman ini yang perlu diingat, karena isi halaman lama tidak dikirim lagi.
+- Di temuan, tulis singkat hal di halaman ini yang berkaitan dengan perintah, termasuk informasi yang dicari tapi tidak tertulis. Isi halaman lama tidak dikirim lagi, jadi temuan adalah satu-satunya ingatanmu.
 - Kalau informasi yang dibutuhkan mungkin ada di halaman lain, buka dulu halaman itu.
 - Sebelum memilih selesai, cari di isi halaman terbaru bukti bahwa perintah sudah terpenuhi, lalu kutip. Kalau buktinya tidak ada, perintah belum terpenuhi.
 - Kalau sudah dicari dan tetap tidak ada, pilih selesai dengan berhasil=false dan jelaskan apa yang tidak ditemukan. Jangan menebak.
@@ -155,7 +156,8 @@ export async function jalankanAgen({ perintah, instruksi, percakapan, tanya, bac
     } catch (err) {
       catatan = `${dipilih} [${argumen.nomor}]: gagal, ${err.message}`
     }
-    catat(`${catatan}. Alasan: ${argumen.alasan}`)
+    const temuan = argumen.temuan.trim().replace(/\.$/, '')
+    catat(`${temuan && `Temuan: ${temuan}. `}${catatan}. Alasan: ${argumen.alasan}`)
   }
   if (sinyal?.aborted) return akhiri('batal', false, 'Dihentikan pengguna.')
   return akhiri('selesai', false, `Berhenti: batas ${maks} langkah tercapai.`)

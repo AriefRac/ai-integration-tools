@@ -13,7 +13,7 @@ function llm(...jawaban) {
   }
   return { tanya, diterima }
 }
-const klik = (nomor) => ({ alat: 'klik', argumen: { nomor, alasan: 'uji' }, token: 10 })
+const klik = (nomor) => ({ alat: 'klik', argumen: { temuan: 'stok tidak tertulis', nomor, alasan: 'uji' }, token: 10 })
 const tutup = (bukti, berhasil = true) => ({ alat: 'selesai', argumen: { bukti, berhasil, pesan: 'Beres' }, token: 10 })
 const selesai = tutup('tombol "Tambah"')
 const dasar = {
@@ -30,13 +30,13 @@ test('selesai mengakhiri putaran, langkah dan token dijumlahkan', async () => {
 test('langkah sebelumnya dikirim sebagai riwayat', async () => {
   const { tanya, diterima } = llm(klik(1), selesai)
   await jalankanAgen({ ...dasar, tanya })
-  assert.match(diterima[1][1].content, /1\. klik \[1\]: berhasil\. Alasan: uji/)
+  assert.match(diterima[1][1].content, /1\. Temuan: stok tidak tertulis\. klik \[1\]: berhasil\. Alasan: uji/)
 })
 test('aksi yang gagal diberitahukan ke LLM, putaran lanjut', async () => {
   const { tanya, diterima } = llm(klik(9), selesai)
   const lakukan = async () => { throw new Error('nomor 9 tidak ada di halaman') }
   const hasil = await jalankanAgen({ ...dasar, lakukan, tanya })
-  assert.match(diterima[1][1].content, /1\. klik \[9\]: gagal, nomor 9 tidak ada di halaman\. Alasan: uji/)
+  assert.match(diterima[1][1].content, /1\. Temuan: stok tidak tertulis\. klik \[9\]: gagal, nomor 9 tidak ada di halaman\. Alasan: uji/)
   assert.equal(hasil.status, 'selesai')
 })
 test('jawaban tanpa alat dihitung satu langkah gagal', async () => {
@@ -67,9 +67,9 @@ test('mengaku tidak berhasil tidak butuh bukti', async () => {
   assert.deepEqual(await jalankanAgen({ ...dasar, tanya }),
     { status: 'selesai', berhasil: false, pesan: 'Beres', langkah: 1, token: 10 })
 })
-test('bukti diminta sebelum kesimpulan', () => {
-  const { properties } = ALAT.find((a) => a.function.name === 'selesai').function.parameters
-  assert.deepEqual(Object.keys(properties), ['bukti', 'berhasil', 'pesan'])
+test('temuan dan bukti diminta sebelum keputusan', () => {
+  assert.deepEqual(ALAT.map((a) => Object.keys(a.function.parameters.properties)),
+    [['temuan', 'nomor', 'alasan'], ['temuan', 'nomor', 'teks', 'alasan'], ['bukti', 'berhasil', 'pesan']])
 })
 test('gangguan layanan berarti batal', async () => {
   const { tanya } = llm(klik(1), new GalatLayanan('Kuota habis'))
@@ -124,8 +124,8 @@ function layanan(...balasan) {
 const sibuk = () => balas([{ error: { code: 503, message: 'high demand' } }], 503)
 
 test('permintaan memuat model dan tiga alat, key hanya di header', async () => {
-  const { minta, tanya } = layanan(balas(jawabanAlat('klik', '{"nomor":2,"alasan":"x"}')))
-  assert.deepEqual(await tanya([]), { alat: 'klik', argumen: { nomor: 2, alasan: 'x' }, token: 7 })
+  const { minta, tanya } = layanan(balas(jawabanAlat('klik', '{"temuan":"t","nomor":2,"alasan":"x"}')))
+  assert.deepEqual(await tanya([]), { alat: 'klik', argumen: { temuan: 't', nomor: 2, alasan: 'x' }, token: 7 })
   assert.equal(minta[0].body.model, 'm')
   assert.equal(minta[0].body.tool_choice, 'required')
   assert.deepEqual(minta[0].body.tools.map((a) => a.function.name), ['klik', 'isi', 'selesai'])
@@ -140,15 +140,15 @@ test('jawaban yang tidak bisa dipakai menjadi galat, bukan error', () => {
 })
 test('argumen yang kurang atau salah jenis menjadi galat', () => {
   const galat = (nama, args) => bacaJawaban(jawabanAlat(nama, JSON.stringify(args))).galat
-  assert.match(galat('isi', { nomor: 1, alasan: 'x' }), /argumen "teks" tidak ada/)
+  assert.match(galat('isi', { temuan: '', nomor: 1, alasan: 'x' }), /argumen "teks" tidak ada/)
   assert.match(galat('selesai', {}), /argumen "bukti" tidak ada/)
   assert.match(galat('selesai', []), /argumen "bukti" tidak ada/)
   assert.match(galat('selesai', { bukti: '', berhasil: true, pesan: { a: 1 } }), /argumen "pesan" salah jenis/)
-  assert.match(galat('klik', { nomor: 'dua', alasan: 'x' }), /argumen "nomor" salah jenis/)
-  assert.match(galat('klik', { nomor: '', alasan: 'x' }), /argumen "nomor" salah jenis/)
+  assert.match(galat('klik', { temuan: '', nomor: 'dua', alasan: 'x' }), /argumen "nomor" salah jenis/)
+  assert.match(galat('klik', { temuan: '', nomor: '', alasan: 'x' }), /argumen "nomor" salah jenis/)
 })
 test('angka dan teks yang tertukar jenisnya tetap diterima', () => {
-  assert.deepEqual(bacaJawaban(jawabanAlat('isi', '{"nomor":"2","teks":3,"alasan":"x"}')).argumen, { nomor: 2, teks: '3', alasan: 'x' })
+  assert.deepEqual(bacaJawaban(jawabanAlat('isi', '{"temuan":"t","nomor":"2","teks":3,"alasan":"x"}')).argumen, { temuan: 't', nomor: 2, teks: '3', alasan: 'x' })
 })
 test('Berhenti saat menunggu percobaan ulang langsung berlaku', async () => {
   const henti = new AbortController()

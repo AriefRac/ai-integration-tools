@@ -60,13 +60,13 @@ Subtotal: Rp190.000
 
 | Alat | Isi | Untuk |
 |---|---|---|
-| `klik` | nomor, alasan | tombol, tautan, kotak centang |
-| `isi` | nomor, teks, alasan | kolom teks, angka, dan daftar pilihan |
+| `klik` | temuan, nomor, alasan | tombol, tautan, kotak centang |
+| `isi` | temuan, nomor, teks, alasan | kolom teks, angka, dan daftar pilihan |
 | `selesai` | bukti, berhasil, pesan | mengakhiri tugas dan menjawab pengguna |
 
 Aturan:
 
-- Riwayat dikirim sebagai teks ringkas ("klik [3] tombol ...: berhasil. Alasan: ..."), dan hanya halaman terbaru yang dikirim utuh. Ini menghemat token, dan alasan menjadi ingatan agen tentang halaman sebelumnya.
+- Riwayat dikirim sebagai teks ringkas ("Temuan: ... klik [3] tombol ...: berhasil. Alasan: ..."), dan hanya halaman terbaru yang dikirim utuh. Ini menghemat token, dan temuan menjadi ingatan agen tentang halaman sebelumnya.
 - Perintah dari panel membawa lima tanya jawab terakhir, supaya lanjutan seperti "tambah dua lagi" dimengerti. Perintah dari `jalankan()` selalu mulai tanpa percakapan, supaya percobaan di papan uji tidak saling memengaruhi.
 - Kalau LLM memakai nomor yang tidak ada atau tidak memilih alat, itu dihitung satu langkah gagal dan diberitahukan ke LLM di langkah berikutnya.
 - Error 5xx atau jaringan diulang paling banyak 2 kali. Error 429 (kuota) dan key salah langsung menghentikan tugas dengan pesan yang jelas.
