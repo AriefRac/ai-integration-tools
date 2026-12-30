@@ -27,6 +27,7 @@
   </template>
   <script type="module">
     import { bacaHalaman, lakukan } from '../agen/halaman.js'
+    import { mulaiAgen } from '../agen/agen.js'
 
     const TEKS = `# Kelas Memasak
 Kelas sore mulai pukul 16.00.
@@ -114,6 +115,89 @@ Isi
 gambar tanpa keterangan
 [3] tautan "Bantuan"`)
     })
+
+    // LLM tiruan: tiap jawaban memilih nomor dari teks halaman yang diterimanya, seperti LLM sungguhan.
+    function llm(...jawaban) {
+      const diterima = []
+      const fetch = async (url, { headers, body }) => {
+        const isiPesan = JSON.parse(body).messages[1].content
+        diterima.push({ headers, body, isiPesan })
+        const [name, args] = jawaban.shift()(isiPesan)
+        const fungsi = { name, arguments: JSON.stringify(args) }
+        return new Response(JSON.stringify({ choices: [{ message: { tool_calls: [{ function: fungsi }] } }], usage: { total_tokens: 5 } }))
+      }
+      return { fetch, diterima }
+    }
+    const nomor = (teks, pola) => Number(teks.match(new RegExp(`\\[(\\d+)\\] ${pola}`))[1])
+    const isiNama = (t) => ['isi', { nomor: nomor(t, 'kolom teks "Nama"'), teks: 'Budi', alasan: 'uji' }]
+    const klikDaftar = (t) => ['klik', { nomor: nomor(t, 'tombol "Daftar"'), alasan: 'uji' }]
+    const tamat = (pesan) => () => ['selesai', { berhasil: true, pesan }]
+    const tunggu = (ms) => new Promise((lanjut) => setTimeout(lanjut, ms))
+    // Memasang agen, lalu mengembalikan agen dan isi panelnya. Panel lama dibuang.
+    async function pasang(opsi) {
+      document.querySelectorAll('[data-agen-panel]:not(#laporan)').forEach((e) => e.remove())
+      const agen = mulaiAgen({ url: 'http://uji/chat', model: 'm', ...opsi })
+      await tunggu(10)
+      return { agen, panel: document.querySelector('[data-agen-panel]:not(#laporan)').shadowRoot }
+    }
+
+    await uji('agen mengerjakan perintah sampai selesai', async () => {
+      $('daftar').onclick = () => { $('status').textContent = `${$('nama').value} terdaftar` }
+      const { fetch, diterima } = llm(isiNama, klikDaftar, tamat('Budi sudah terdaftar.'))
+      const { agen, panel } = await pasang({ fetch, ambilKey: async () => 'KEY-UJI' })
+      sama(await agen.jalankan('Daftarkan Budi'), { status: 'selesai', berhasil: true, pesan: 'Budi sudah terdaftar.', langkah: 3, token: 15 })
+      sama($('status').textContent, 'Budi terdaftar')
+      sama(diterima[2].isiPesan.includes('Budi terdaftar'), true)
+      sama(panel.getElementById('log').innerText.includes('Budi sudah terdaftar.'), true)
+      sama(diterima[0].headers.Authorization, 'Bearer KEY-UJI')
+      sama(diterima.some((d) => /KEY-UJI|Tulis perintah/.test(d.body)), false)
+    })
+    await uji('perintah kedua ditolak selama agen bekerja', async () => {
+      const { agen } = await pasang(llm(isiNama, tamat('ok')))
+      const pertama = agen.jalankan('Satu')
+      await ditolak(agen.jalankan('Dua'), /masih mengerjakan perintah sebelumnya/)
+      sama((await pertama).status, 'selesai')
+    })
+    await uji('Berhenti menghentikan agen tanpa menjalankan jawabannya', async () => {
+      let kali = 0
+      $('daftar').onclick = () => kali++
+      const fetch = (url, { signal }) => new Promise((_, tolak) => signal.addEventListener('abort', () => tolak(signal.reason)))
+      const { agen, panel } = await pasang({ fetch })
+      const jalan = agen.jalankan('Klik daftar')
+      await tunggu(10)
+      sama(panel.getElementById('kirim').textContent, 'Berhenti')
+      panel.getElementById('kirim').click()
+      const { status, pesan } = await jalan
+      sama([status, pesan, kali, panel.getElementById('kirim').textContent], ['batal', 'Dihentikan pengguna.', 0, 'Kirim'])
+    })
+    await uji('key diminta lewat panel, lalu formnya hilang', async () => {
+      const { fetch, diterima } = llm(tamat('ok'))
+      const { agen, panel } = await pasang({ fetch, ambilKey: (mintaKey) => mintaKey() })
+      await ditolak(agen.jalankan('Halo'), /Isi API key dulu/)
+      panel.getElementById('key').value = ' KEY-KETIK '
+      panel.getElementById('form-key').requestSubmit()
+      await tunggu(10)
+      sama(panel.getElementById('form-key'), null)
+      await agen.jalankan('Halo')
+      sama(diterima[0].headers.Authorization, 'Bearer KEY-KETIK')
+    })
+    await uji('perintah bisa dikirim dari panel', async () => {
+      const { fetch, diterima } = llm(tamat('ok'))
+      const { panel } = await pasang({ fetch })
+      panel.getElementById('buka').click()
+      panel.getElementById('perintah').value = 'Halo dari panel'
+      panel.getElementById('form').requestSubmit()
+      await tunggu(50)
+      sama(diterima[0].isiPesan.startsWith('Perintah pengguna: Halo dari panel'), true)
+      sama(panel.getElementById('perintah').value, '')
+    })
+    await uji('jawaban LLM tampil sebagai teks, bukan HTML', async () => {
+      const { agen, panel } = await pasang(llm(tamat('<img src=x onerror="window.bocor = 1">')))
+      await agen.jalankan('Halo')
+      sama([panel.querySelector('#log img'), window.bocor ?? null], [null, null])
+      sama(panel.getElementById('log').innerText.includes('<img src=x'), true)
+    })
+    document.querySelectorAll('[data-agen-panel]:not(#laporan)').forEach((e) => e.remove())
 
     $('laporan').textContent = `Lulus ${hasil.lulus}, gagal ${hasil.gagal.length}\n${hasil.gagal.join('\n')}`
     window.hasilUji = hasil
