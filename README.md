@@ -55,7 +55,7 @@ Penurunan dari 3 menjadi 0 di antara 12 percobaan masih mungkin kebetulan (uji F
 ## Cara kerja agen sendiri
 
 ```mermaid
-flowchart LR
+flowchart TD
     P[Perintah pengguna] --> B[Baca halaman<br>menjadi teks bernomor]
     B --> T[Tanya LLM:<br>pilih satu alat]
     T -->|klik atau isi| L[Lakukan,<br>lalu catat hasilnya]
